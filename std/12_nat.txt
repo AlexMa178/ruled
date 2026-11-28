@@ -11,34 +11,48 @@ fn is_zero Bool n:Nat
     is_empty ~ $bits
 
 fn inc Nat n:Nat
-    fn mapping Option bit:Bool
-        mk_some some_false $false
-        if ~ $bit $some_false $none
-    fn end_f List rest:List
-        apply3bc not_head $over $.head $not
-        cons_1 ending_1 $true
-        view? c $rest $?cons
-        map_or end_cons $ending_1 $not_head $c
-        cons_to_list ~ $end_cons
     nat_bits bits $n
-    map_while_with_end new_bits $mapping $end_f $bits
+    spanl pair $id $bits
+    view all_true $pair $.fst
+    map all_false $not $all_true
+    view rest $pair $.snd
+    apply3bc not_head $over $.head $not
+    cons_1 ending_1 $true
+    view? maybe_rest_cons $rest $?cons
+    map_or end_cons $ending_1 $not_head $maybe_rest_cons
+    cons_to_list end $end_cons
+    concat new_bits $all_false $end
     %nat_bits ~ $new_bits
 
 fn dec! Nat n:Nat
-    fn mapping Option bit:Bool
-        mk_some some_true $true
-        if ~ $bit $none $some_true
-    fn end_f List rest:List
-        view? c $rest $?cons
-        unwrap! cons $c
-        set 0_head_cons $cons $.head $false
-        cons_to_list 0_head_list $0_head_cons
-        view tail $cons $.tail
-        is_empty is_singleton $tail
-        if ~ $is_singleton $empty_list $0_head_list
     nat_bits bits $n
-    map_while_with_end new_bits $mapping $end_f $bits
+    breakl pair $id $bits
+    view all_false $pair $.fst
+    map all_true $not $all_false
+    view rest $pair $.snd
+    view?! cons $rest $?cons
+    set 0_head_cons $cons $.head $false
+    cons_to_list 0_head_list $0_head_cons
+    view tail $cons $.tail
+    is_empty is_singleton $tail
+    if end $is_singleton $empty_list $0_head_list
+    concat new_bits $all_true $end
     %nat_bits ~ $new_bits
+
+--    fn mapping Option bit:Bool
+--        mk_some some_true $true
+--        if ~ $bit $none $some_true
+--    fn end_f List rest:List
+--        view? c $rest $?cons
+--        unwrap! cons $c
+--        set 0_head_cons $cons $.head $false
+--        cons_to_list 0_head_list $0_head_cons
+--        view tail $cons $.tail
+--        is_empty is_singleton $tail
+--        if ~ $is_singleton $empty_list $0_head_list
+--    nat_bits bits $n
+--    map_while_with_end new_bits $mapping $end_f $bits
+--    %nat_bits ~ $new_bits
 
 fn dec Option n:Nat
     is_zero n_is_zero $n
@@ -80,7 +94,7 @@ fn sub Option a:Nat b:Nat
     nat_bits b_bits $b
     zip_or zipped $a_bits $false $b_bits $false
     map_with_state res $mapping_fn $false $zipped
-    trimr_while added_bits $not $res.res_list
+    trimr added_bits $not $res.res_list
     %nat_bits res_n $added_bits
     mk_some some_res_n $res_n
     if ~ $res.final_state $none $some_res_n

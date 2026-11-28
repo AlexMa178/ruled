@@ -1,0 +1,67 @@
+union Split
+    %split_one List ? List
+    %split_zero List
+
+%split_zero empty_split $empty_list
+
+fn splitl Split pred:<Bool,?> list:List
+    fn fold_fn Split acc:Split curr:?
+        fn when_one Split left:List at:? right:List
+            push_back new_right $right $curr
+            %split_one ~ $left $at $new_right
+        fn when_zero Split left:List
+            %split_one when_true $left $curr $empty_list
+            push_back new_left $left $curr
+            %split_zero when_false $new_left
+            pred cond $curr
+            if ~ $cond $when_true $when_false
+        % ~ $acc split_one;$when_one split_zero;$when_zero
+    foldl ~ $fold_fn $empty_split $list
+
+fn splitr Split pred:<Bool,?> list:List
+    fn fold_fn Split acc:Split curr:?
+        fn when_one Split left:List at:? right:List
+            push_front new_left $left $curr
+            %split_one ~ $new_left $at $right
+        fn when_zero Split right:List
+            %split_one when_true $empty_list $curr $right
+            push_front new_right $right $curr
+            %split_zero when_false $new_right
+            pred cond $curr
+            if ~ $cond $when_true $when_false
+        % ~ $acc split_one;$when_one split_zero;$when_zero
+    foldr ~ $fold_fn $empty_split $list
+
+fn breakl Pair pred:<Bool,?> list:List
+    splitl split $pred $list
+    fn when_one Pair left:List at:? right:List
+        push_front suffix $right $at
+        %pair ~ $left $suffix
+    fn when_zero Pair entire:List
+        %pair ~ $entire $empty_list
+    % ~ $split split_one;$when_one split_zero;$when_zero
+
+fn breakr Pair pred:<Bool,?> list:List
+    splitr split $pred $list
+    fn when_one Pair left:List at:? right:List
+        push_back prefix $left $at
+        %pair ~ $prefix $right
+    fn when_zero Pair entire:List
+        %pair ~ $empty_list $entire
+    % ~ $split split_one;$when_one split_zero;$when_zero
+
+fn spanl Pair pred:<Bool,?> list:List
+    compose2_1 not_pred $pred $not
+    breakl ~ $not_pred $list
+
+fn spanr Pair pred:<Bool,?> list:List
+    compose2_1 not_pred $pred $not
+    breakr ~ $not_pred $list
+
+fn triml List pred:<Bool,?> list:List
+    spanl p $pred $list
+    view ~ $p $.snd
+
+fn trimr List pred:<Bool,?> list:List
+    spanr p $pred $list
+    view ~ $p $.fst

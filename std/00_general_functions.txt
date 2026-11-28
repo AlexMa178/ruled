@@ -8,6 +8,15 @@ fn keep2a ? a:? b:?
 fn keep2b ? a:? b:?
     id ~ $b
 
+fn keep3a ? a:? b:? c:?
+    id ~ $a
+
+fn keep3b ? a:? b:? c:?
+    id ~ $b
+
+fn keep3c ? a:? b:? c:?
+    id ~ $c
+
 fn delay1 <?> f:<?,?> a:?
     fn ~ ?
         f ~ $a

@@ -1,4 +1,4 @@
 scope test
-    add res $5 $3
+    dec! x $5
     id ~ $unit
     break

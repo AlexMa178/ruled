@@ -15,7 +15,8 @@ fn view_or ? s:? a:Affine when_none:?
 
 fn view?! ? s:? a:Affine
     try_mut_of maybe_m $s $a
-    unwrap! ~ $maybe_m
+    unwrap! m $maybe_m
+    view_mut ~ $m
 
 fn set?? Option s:? a:Affine new_val:?
     apply2b set_new_val $set_mut $new_val

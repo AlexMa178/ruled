@@ -24,56 +24,6 @@ fn for_each Unit f:<Unit,?> l:List
 fn rev List l:List
     foldl ~ $push_front $empty_list $l
 
-struct FoldWhileRes folded:? remaining:List
-
-fn foldl_while FoldWhileRes f:<Option,?,?> z:? l:List
-    fn when_non_empty FoldWhileRes cons:Cons
-        view head $cons $.head
-        view tail $cons $.tail
-        f maybe_new_z $z $head
-        fn when_some FoldWhileRes new_z:?
-            foldl_while ~ $f $new_z $tail
-        cons_to_list remaining $cons
-        FoldWhileRes when_none folded;$z remaining;$remaining
-        map_or ~ $when_none $when_some $maybe_new_z
-    FoldWhileRes when_empty folded;$z remaining;$empty_list
-    view? maybe_cons $l $?cons
-    map_or ~ $when_empty $when_non_empty $maybe_cons
-
-fn foldr_while FoldWhileRes f:<Option,?,?> z:? l:List
-    fn when_non_empty FoldWhileRes cons:Cons
-        view head $cons $.head
-        view tail $cons $.tail
-        foldr_while res $f $z $tail
-        push_front remaining $res.remaining $head
-        f maybe_new_folded $res.folded $head
-        FoldWhileRes when_none folded;$res.folded remaining;$remaining
-        fn when_some FoldWhileRes new_folded:?
-            FoldWhileRes ~ folded;$new_folded remaining;$empty_list
-        map_or fold_maybe_continues $when_none $when_some $maybe_new_folded
-        FoldWhileRes fold_stopped folded;$res.folded remaining;$remaining
-        is_empty not_already_stopped $res.remaining
-        if ~ $not_already_stopped $fold_maybe_continues $fold_stopped
-    FoldWhileRes when_empty folded;$z remaining;$empty_list
-    view? maybe_cons $l $?cons
-    map_or ~ $when_empty $when_non_empty $maybe_cons
-
-fn triml_while List pred:<Bool,?> l:List
-    fn fold_fn Option _:Unit x:?
-        pred test $x
-        mk_some some_unit $unit
-        if ~ $test $some_unit $none
-    foldl_while res $fold_fn $unit $l
-    id ~ $res.remaining
-
-fn trimr_while List pred:<Bool,?> l:List
-    fn fold_fn Option _:Unit x:?
-        pred test $x
-        mk_some some_unit $unit
-        if ~ $test $some_unit $none
-    foldr_while res $fold_fn $unit $l
-    id ~ $res.remaining
-
 fn map_with_end List f:<?,?> end:List l:List
     fn fold_fn List xs:List x:?
         f mapped_x $x
@@ -82,18 +32,6 @@ fn map_with_end List f:<?,?> end:List l:List
 
 fn map List f:<?,?> l:List
     map_with_end ~ $f $empty_list $l
-
-fn map_while_with_end List f:<Option,?> end_f:<List,List> l:List
-    fn fold_fn Option xs:List x:?
-        f maybe_mapped_x $x
-        apply2a push_onto_xs $push_front $xs
-        map_opt ~ $push_onto_xs $maybe_mapped_x
-    foldl_while res $fold_fn $empty_list $l
-    end_f end $res.remaining
-    concat ~ $res.folded $end
-
-fn map_while List f:<Option,?> l:List
-    map_while_with_end ~ $f $id $l
 
 struct MapState curr_state:? curr_elem:?
 struct MapStateResult res_list:List final_state:?
@@ -106,36 +44,17 @@ fn map_with_state MapStateResult f:<MapState,MapState> state:? l:List
     MapStateResult initial res_list;$empty_list final_state;$state
     foldl ~ $fold_fn $initial $l
 
-fn zip_or List list_a:List cont_a:? list_b:List cont_b:?
-    is_empty a_empty $list_a
-    is_empty b_empty $list_b
-    and both_empty $a_empty $b_empty
-    fn when_either_non_empty List
-        view_or a_head $list_a $?head $cont_a
-        view_or b_head $list_b $?head $cont_b
-        view_or a_tail $list_a $?tail $empty_list
-        view_or b_tail $list_b $?tail $empty_list
-        %pair this $a_head $b_head
-        zip_or rest $a_tail $cont_a $b_tail $cont_b
-        push_front ~ $rest $this
-    just just_empty_list $empty_list
-    lazy_if ~ $both_empty $just_empty_list $when_either_non_empty
-
-fn all Bool pred:<Bool,?> l:List
-    fn fold_fn Option _:Unit x:?
-        pred this $x
-        mk_some some_unit $unit
-        if ~ $this $some_unit $none
-    foldl_while res $fold_fn $unit $l
-    is_empty ~ $res.remaining
+fn all Bool pred:<Bool,?> list:List
+    fn fold_fn Option acc:Bool curr:?
+        pred this $curr
+        and ~ $acc $this
+    foldl ~ $fold_fn $true $list
 
 fn any Bool pred:<Bool,?> l:List
-    fn fold_fn Option _:Unit x:?
-        pred this $x
-        mk_some some_unit $unit
-        if ~ $this $none $some_unit
-    foldl_while res $fold_fn $unit $l
-    chain2_1 ~ $res.remaining $is_empty $not
+    fn fold_fn Option acc:Bool curr:?
+        pred this $curr
+        or ~ $acc $this
+    foldl ~ $fold_fn $false $list
 
 fn contains Bool pred:<Bool,?,?> l:List x:?
     apply2b pred_x $pred $x

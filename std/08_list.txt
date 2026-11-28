@@ -120,3 +120,18 @@ fn push_back_c Cons list:List elem:?
 fn push_back List list:List elem:?
     list_1 singleton $elem
     concat ~ $list $singleton
+
+fn zip_or List list_a:List cont_a:? list_b:List cont_b:?
+    is_empty a_empty $list_a
+    is_empty b_empty $list_b
+    and both_empty $a_empty $b_empty
+    fn when_either_non_empty List
+        view_or a_head $list_a $?head $cont_a
+        view_or b_head $list_b $?head $cont_b
+        view_or a_tail $list_a $?tail $empty_list
+        view_or b_tail $list_b $?tail $empty_list
+        %pair this $a_head $b_head
+        zip_or rest $a_tail $cont_a $b_tail $cont_b
+        push_front ~ $rest $this
+    just just_empty_list $empty_list
+    lazy_if ~ $both_empty $just_empty_list $when_either_non_empty
