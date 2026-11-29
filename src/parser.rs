@@ -3,17 +3,15 @@ use std::io::{ self, Write };
 use std::rc::Rc;
 
 use crate::type_names::{DefinedTypeName, TypeName};
-use crate::types::{ ByteType, DataType, DataValue, DefinedType, FunctionType, FunctionValue, QuestionMarkType, StructType, StructValueBuilder, Type, UnionType, UnionValue, Value };
+use crate::types::{ ByteType, DataType, DataValue, DefinedType, FunctionType, FunctionValue, QuestionMarkType, Type, UnionType, UnionValue, Value };
 use crate::state::State;
 use crate::lexer::{ Token, Tokens, ValueToken };
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Expr {
     UnionDefLine(UnionDefLine),
-    StructDefLine(StructDefLine),
     MatchUnionLine(MatchUnionLine),
     MatchBitLine(MatchBitLine),
-    ConstructorLine(ConstructorLine),
     VariantLine(VariantLine),
     PutLine(PutLine),
     AskLine(AskLine),
@@ -27,10 +25,8 @@ impl Expr {
 
     pub fn from_tokens(tokens: &mut Tokens) -> Result<Self, String> {
         if UnionDefLine   ::matches(tokens.peek()?) { return Ok(Self::UnionDefLine   (UnionDefLine   ::from_tokens(tokens)?)); }
-        if StructDefLine  ::matches(tokens.peek()?) { return Ok(Self::StructDefLine  (StructDefLine  ::from_tokens(tokens)?)); }
         if MatchUnionLine ::matches(tokens.peek()?) { return Ok(Self::MatchUnionLine (MatchUnionLine ::from_tokens(tokens)?)); }
         if MatchBitLine   ::matches(tokens.peek()?) { return Ok(Self::MatchBitLine   (MatchBitLine   ::from_tokens(tokens)?)); }
-        if ConstructorLine::matches(tokens.peek()?) { return Ok(Self::ConstructorLine(ConstructorLine::from_tokens(tokens)?)); }
         if VariantLine    ::matches(tokens.peek()?) { return Ok(Self::VariantLine    (VariantLine    ::from_tokens(tokens)?)); }
         if PutLine        ::matches(tokens.peek()?) { return Ok(Self::PutLine        (PutLine        ::from_tokens(tokens)?)); }
         if AskLine        ::matches(tokens.peek()?) { return Ok(Self::AskLine        (AskLine        ::from_tokens(tokens)?)); }
@@ -44,10 +40,8 @@ impl Expr {
     pub fn run(&self, state: &mut State) -> Result<(), String> {
         match self {
             Self::UnionDefLine   (e) => e.run(state),
-            Self::StructDefLine  (e) => e.run(state),
             Self::MatchUnionLine (e) => e.run(state),
             Self::MatchBitLine   (e) => e.run(state),
-            Self::ConstructorLine(e) => e.run(state),
             Self::VariantLine    (e) => e.run(state),
             Self::PutLine        (e) => e.run(state),
             Self::AskLine        (e) => e.run(state),
@@ -92,31 +86,6 @@ impl UnionDefLine {
     fn run(&self, state: &mut State) -> Result<(), String> {
         UnionType::new(&self.name, self.variants.iter().map(|(n, ts)| (n.as_str(), ts.as_slice())).collect::<Box<[_]>>().as_ref(), state.scope().borrow())?
             .add_to_scope(state.scope().borrow_mut())
-    }
-
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct StructDefLine {
-    name: DefinedTypeName, fields: Vec<(String, TypeName)>
-}
-impl StructDefLine {
-
-    fn matches(next_token: Token) -> bool {
-        next_token == Token::Struct
-    }
-
-    fn from_tokens(tokens: &mut Tokens) -> Result<Self, String> {
-        tokens.expect_eq(Token::Struct)?;
-        let name = tokens.next_defined_type_name()?;
-        let fields = tokens.until_end_of_line()?.all_as(Tokens::next_colon)?;
-        Ok(Self { name, fields })
-    }
-
-    fn run(&self, state: &mut State) -> Result<(), String> {
-        StructType::new(&self.name, self.fields.iter().map(|(n, t)| (n.as_str(), t)).collect::<Box<[_]>>().as_ref(), state.scope().borrow())?
-            .add_to_scope(state.scope().borrow_mut())
-
     }
 
 }
@@ -197,37 +166,6 @@ impl MatchBitLine {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ConstructorLine {
-    type_name: DefinedTypeName, ret_name: String, fields: Vec<(String, ValueToken)>
-}
-impl ConstructorLine {
-
-    fn matches(next_token: Token) -> bool {
-        matches!(next_token, Token::DefinedTypeName(_))
-    }
-
-    fn from_tokens(tokens: &mut Tokens) -> Result<Self, String> {
-        let type_name = tokens.next_defined_type_name()?;
-        let ret_name = tokens.next_word()?;
-        let fields = tokens.until_end_of_line()?.all_as(Tokens::next_semicolon)?;
-        Ok(Self { type_name, ret_name, fields })
-    }
-
-    fn run(&self, state: &mut State) -> Result<(), String> {
-        let struct_type = state.scope().borrow().get_struct_type_from_name(&self.type_name)?;
-        let mut struct_builder = StructValueBuilder::new(struct_type.clone());
-        for (init_field_str, init_val_str) in &self.fields {
-            let init_val = state.scope().borrow().value_string(init_val_str)?;
-            struct_builder.set(init_field_str, init_val)?;
-        }
-        let res = struct_builder.build()?;
-        state.set_ret(DataValue::S(res));
-        state.move_ret(&self.ret_name, &DataType::S(struct_type))
-    }
-
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct VariantLine {
     variant_name: String, ret_name: String, values: Vec<ValueToken>
 }
@@ -248,7 +186,7 @@ impl VariantLine {
         let u_type = state.scope().borrow().get_union_from_variant(&self.variant_name)?;
         let (variant_index, variant) = u_type.variant(&self.variant_name)?;
         let values = self.values.iter().map(|v| state.scope().borrow().value_string(v)).collect::<Result<Vec<_>, String>>()?;
-        if variant.field_types.len() != values.len() { return Err(format!("wrong number of values")); }
+        if variant.field_types.len() != values.len() { return Err(format!("wrong number of values for %\"{}\", expected {} found {}", variant.name, variant.field_types.len(), values.len())); }
         for (i, (f, val)) in variant.field_types.iter().zip(&values).enumerate() {
             if !f.either_accepts(val.get_type()) {
                 return Err(format!("in constructing variant \"{}\": field {i} expects \"{}\", found \"{val:?}\"", self.variant_name, f.debug_type_name()));

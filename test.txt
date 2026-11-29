@@ -1,4 +1,6 @@
 scope test
-    sub! res $40 $39
-    show_nat res_str $res
-    println ~ $res_str
+    div_mod! res $16 $5
+    view quot $res $.fst
+    view rem  $res $.snd
+    println_show ~ $quot $show_nat
+    println_show ~ $rem  $show_nat

@@ -103,15 +103,12 @@ fn mul Nat a:Nat b:Nat
     apply2a add_a $add $a
     iterate ~ $add_a $0 $b
 
-struct EuclidDiv quot:Nat rem:Nat
-
-fn div_mod! EuclidDiv a:Nat b:Nat
+fn div_mod! Pair a:Nat b:Nat
     sub res $a $b
-    EuclidDiv base_case quot;$0 rem;$a
-    fn on_some EuclidDiv new_a:Nat
-        div_mod! inner_res $new_a $b
-        inc inc_quot $inner_res.quot
-        EuclidDiv ~ quot;$inc_quot rem;$inner_res.rem
+    %pair base_case $0 $a
+    fn on_some Pair new_a:Nat
+        div_mod! further $new_a $b
+        over ~ $further $.fst $inc
     map_or ~ $base_case $on_some $res
 
 fn div_mod Option a:Nat b:Nat
@@ -123,21 +120,19 @@ fn div_mod Option a:Nat b:Nat
 
 fn div! Nat a:Nat b:Nat
     div_mod! res $a $b
-    id ~ $res.quot
+    view ~ $res $.fst
 
 fn div Option a:Nat b:Nat
-    fn get_quot Nat res:EuclidDiv
-        id ~ $res.quot
+    apply2b get_quot $view $.fst
     div_mod maybe_res $a $b
     map_opt ~ $get_quot $maybe_res
 
 fn mod! Nat a:Nat b:Nat
     div_mod! res $a $b
-    id ~ $res.rem
+    view ~ $res $.snd
 
 fn mod Option a:Nat b:Nat
-    fn get_rem Nat res:EuclidDiv
-        id ~ $res.rem
+    apply2b get_rem $view $.snd
     div_mod maybe_res $a $b
     map_opt ~ $get_rem $maybe_res
 

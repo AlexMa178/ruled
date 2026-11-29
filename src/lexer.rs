@@ -93,9 +93,7 @@ impl Tokens {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Token {
-    Enum,
     Union,
-    Struct,
     Fn,
     Scope,
     Break,
@@ -118,7 +116,6 @@ pub enum Token {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ValueToken {
     Variable(String),
-    StructAccess(String, Vec<String>),
     ByteLiteral(u8),
 }
 
@@ -159,9 +156,7 @@ fn determine_indent(line: &str) -> u32 {
 
 fn lex_word(word: &str) -> Result<Token, String> {
     Ok(match word {
-        "enum" => Token::Enum,
         "union" => Token::Union,
-        "struct" => Token::Struct,
         "fn" => Token::Fn,
         "scope" => Token::Scope,
         "break" => Token::Break,
@@ -182,14 +177,7 @@ fn lex_word(word: &str) -> Result<Token, String> {
 
 fn lex_value_token(val_str: &str) -> Result<ValueToken, String> {
     Ok(match val_str {
-        w if let Some(v) = w.strip_prefix('$') =>
-            if !v.starts_with('.') && v.contains('.') {
-                let parts = v.split('.').map(|s| s.to_owned()).collect::<Vec<_>>();
-                let (var, fields) = parts.split_first().ok_or("empty struct access")?;
-                ValueToken::StructAccess(var.to_owned(), fields.to_owned())
-            } else {
-                ValueToken::Variable(v.to_owned())
-            },
+        w if let Some(v) = w.strip_prefix('$') => ValueToken::Variable(v.to_owned()),
         w if let Some(v) = w.strip_prefix('#') =>
             if v.len() != 8 { return Err("byte needs eight bits".to_owned()) }
             else { ValueToken::ByteLiteral(u8::from_str_radix(v, 2).ok().ok_or("invalid bits for byte".to_owned())?) },

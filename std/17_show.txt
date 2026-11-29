@@ -1,15 +1,16 @@
 fn show_digit Char n:Nat
-    byte_to_nat base $'0.code
+    char_to_nat base $'0
     add res $base $n
-    nat_to_byte res_byte $res
-    Char ~ code;$res_byte
+    nat_to_char ~ $res
 
 fn show_nat List n:Nat
     div_mod! res $n $10
-    show_digit digit $res.rem
+    view quot $res $.fst
+    view rem $res $.snd
+    show_digit digit $rem
     just just_empty $empty_list
-    delay1 get_futher $show_nat $res.quot
-    is_zero quot_is_zero $res.quot
+    delay1 get_futher $show_nat $quot
+    is_zero quot_is_zero $quot
     lazy_if further $quot_is_zero $just_empty $get_futher
     push_back ~ $further $digit
 
@@ -19,3 +20,11 @@ fn show_int List i:Int
     abs abs_i $i
     show_nat abs_part $abs_i
     push_front ~ $abs_part $prefix
+
+fn print_show Unit val:? show_f:<List,?>
+    show_f val_str $val
+    print ~ $val_str
+
+fn println_show Unit val:? show_f:<List,?>
+    show_f val_str $val
+    println ~ $val_str

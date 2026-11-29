@@ -1,5 +1,4 @@
 mod unions;
-mod structs;
 mod functions;
 
 use std::ops::{ Deref, DerefMut };
@@ -9,7 +8,6 @@ use std::fmt::{ Debug, Formatter, Result as FmtResult };
 use crate::state::Scope;
 use crate::type_names::DefinedTypeName;
 pub use crate::types::unions::*;
-pub use crate::types::structs::*;
 pub use crate::types::functions::*;
 
 pub trait DefinedType: Sized {
@@ -32,7 +30,6 @@ pub trait Value {
 #[derive(Clone, PartialEq, Eq)]
 pub enum DataType {
     U(Rc<UnionType>),
-    S(Rc<StructType>),
     F(FunctionType),
     Q(QuestionMarkType),
     B(ByteType),
@@ -43,10 +40,6 @@ impl DataType {
         match self { Self::U(u) => Ok(u), _ => Err("type must be a union type".to_owned()) }
     }
 
-    pub fn assume_struct(self) -> Result<Rc<StructType>, String> {
-        match self { Self::S(s) => Ok(s), _ => Err("type must be a struct type".to_owned()) }
-    }
-
     pub fn assume_function(self) -> Result<FunctionType, String> {
         match self { Self::F(f) => Ok(f), _ => Err("type must be a function type".to_owned()) }
     }
@@ -54,7 +47,6 @@ impl DataType {
     pub fn as_type(&self) -> Box<dyn Type> {
         match self {
             Self::U(u) => Box::from((**u).clone()),
-            Self::S(s) => Box::from((**s).clone()),
             Self::F(f) => Box::from((*f).clone()),
             Self::Q(q) => Box::from(*q),
             Self::B(b) => Box::from(*b),
@@ -78,7 +70,6 @@ impl Type for DataType {
 #[derive(Clone, PartialEq, Eq)]
 pub enum DataValue {
     U(UnionValue),
-    S(StructValue),
     F(Rc<FunctionValue>),
     B(u8),
 }
@@ -86,10 +77,6 @@ impl DataValue {
 
     pub fn assume_union(self) -> Result<UnionValue, String> {
         match self { Self::U(u) => Ok(u), _ => Err(format!("value must be a union value, found {self:?}")) }
-    }
-
-    pub fn assume_struct(self) -> Result<StructValue, String> {
-        match self { Self::S(s) => Ok(s), _ => Err(format!("value must be a struct value, found {self:?}", )) }
     }
 
     pub fn assume_function(self) -> Result<Rc<FunctionValue>, String> {
@@ -106,7 +93,6 @@ impl Value for DataValue {
     fn get_type(&self) -> Self::Type {
         match self {
             Self::U(u) => DataType::U(u.get_type()),
-            Self::S(s) => DataType::S(s.get_type()),
             Self::F(f) => DataType::F(f.get_type()),
             Self::B(_) => DataType::B(ByteType),
         }
@@ -116,7 +102,6 @@ impl Debug for DataValue {
     fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
         write!(f, "{}", match self {
             Self::U(u) => format!("{u:?}"),
-            Self::S(s) => format!("{s:?}"),
             Self::F(f) => format!("{f:?}"),
             Self::B(b) => format!("&{b:08b}"),
         })

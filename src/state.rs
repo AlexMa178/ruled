@@ -7,32 +7,24 @@ use std::collections::HashMap;
 
 use crate::lexer::ValueToken;
 use crate::type_names::DefinedTypeName;
-use crate::types::{ DataType, DataValue, DefinedType, FunctionValue, StructType, Type, UnionType, Value };
+use crate::types::{ DataType, DataValue, DefinedType, FunctionValue, Type, UnionType, Value };
 
 #[derive(Clone, PartialEq, Eq)]
 pub struct Scope {
     union_types: HashMap<DefinedTypeName, Rc<UnionType>>,
-    struct_types: HashMap<DefinedTypeName, Rc<StructType>>,
     vars: HashMap<String, DataValue>,
     containing_fn: Option<Rc<FunctionValue>>,
 }
 impl Scope {
 
     pub fn new(containing_fn: Option<Rc<FunctionValue>>) -> Self {
-        Self { union_types: HashMap::new(), struct_types: HashMap::new(), vars: HashMap::new(), containing_fn }
+        Self { union_types: HashMap::new(), vars: HashMap::new(), containing_fn }
     }
 
     pub fn add_union_type(&mut self, u: UnionType) -> Result<(), String> {
         let name = &u.type_name();
         let previous = self.union_types.insert(name.clone(), Rc::new(u));
         if previous.is_some() { return Err(format!("union \"{}\" already exists", name.string())); }
-        Ok(())
-    }
-
-    pub fn add_struct_type(&mut self, s: StructType) -> Result<(), String> {
-        let name = &s.type_name();
-        let previous = self.struct_types.insert(name.clone(), Rc::new(s));
-        if previous.is_some() { return Err(format!("struct \"{}\" already exists", name.string())); }
         Ok(())
     }
 
@@ -58,10 +50,6 @@ impl Scope {
         self.apply_deep(|scope| scope.union_types.get(name).cloned()).ok_or(format!("could not find union type \"{}\"", name.string()))
     }
 
-    pub fn get_struct_type_from_name(&self, name: &DefinedTypeName) -> Result<Rc<StructType>, String> {
-        self.apply_deep(|scope| scope.struct_types.get(name).cloned()).ok_or(format!("could not find struct type \"{}\"", name.string()))
-    }
-
     pub fn get_union_from_variant(&self, variant_name: &str) -> Result<Rc<UnionType>, String> {
         self.apply_deep(|scope| scope.union_types.values().find(|u| u.variant(variant_name).is_ok()).cloned()).ok_or(format!("could not find any union with variant \"{variant_name}\""))
     }
@@ -69,7 +57,6 @@ impl Scope {
     pub fn value_string(&self, value_token: &ValueToken) -> Result<DataValue, String> {
         match value_token {
             ValueToken::Variable(v) => self.variable_string(v),
-            ValueToken::StructAccess(s, fs) => self.struct_access_string(s, fs.iter().map(|f| f.as_str()).collect::<Box<[_]>>().as_ref()),
             ValueToken::ByteLiteral(b) => Ok(DataValue::B(*b)),
         }
     }
@@ -78,13 +65,6 @@ impl Scope {
         self.apply_deep(|s| {
             s.vars.get(variable_str).cloned()
         }).ok_or(format!("no variable called $\"{variable_str}\""))
-    }
-
-    pub fn struct_access_string(&self, struct_str: &str, field_list: &[ &str ]) -> Result<DataValue, String> {
-        field_list.iter().try_fold(
-            self.variable_string(struct_str)?,
-            |acc, field| Ok(acc.assume_struct()?.get_field(field)?)
-        )
     }
 
     pub fn add_var(&mut self, name: &str, val: DataValue) -> Result<(), String> {
@@ -100,8 +80,6 @@ impl Debug for Scope {
     fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
         writeln!(f, "  UNIONS")?;
         for (_, u) in &self.union_types  { writeln!(f, "    {}", u.debug_type_details())?; }
-        writeln!(f, "  STRUCTS")?;
-        for (_, s) in &self.struct_types { writeln!(f, "    {}", s.debug_type_details())?; }
         writeln!(f, "  VARIABLES")?;
         let mut vars = self.vars.iter().collect::<Vec<_>>();
         vars.sort_by(|(a, _), (b, _)| a.cmp(b));
