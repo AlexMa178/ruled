@@ -24,25 +24,29 @@ fn for_each Unit f:<Unit,?> l:List
 fn rev List l:List
     foldl ~ $push_front $empty_list $l
 
-fn map_with_end List f:<?,?> end:List l:List
+fn map List f:<?,?> list:List
     fn fold_fn List xs:List x:?
         f mapped_x $x
         push_front ~ $xs $mapped_x
-    foldr ~ $fold_fn $end $l
+    foldr ~ $fold_fn $empty_list $list
 
-fn map List f:<?,?> l:List
-    map_with_end ~ $f $empty_list $l
+fn return_list List x:?
+    list_1 ~ $x
 
-struct MapState curr_state:? curr_elem:?
-struct MapStateResult res_list:List final_state:?
-fn map_with_state MapStateResult f:<MapState,MapState> state:? l:List
-    fn fold_fn MapStateResult xs:MapStateResult x:?
-        MapState sx curr_state;$xs.final_state curr_elem;$x
-        f mapped_sx $sx
-        push_back new_res_list $xs.res_list $mapped_sx.curr_elem
-        MapStateResult ~ res_list;$new_res_list final_state;$mapped_sx.curr_state
-    MapStateResult initial res_list;$empty_list final_state;$state
-    foldl ~ $fold_fn $initial $l
+fn join_list List list_of_lists:List
+    fn fold_fn List acc:List curr:List
+        concat ~ $acc $curr
+    foldl ~ $fold_fn $empty_list $list_of_lists
+
+fn sequence_l_st State ms:List
+    fn fold_fn State acc:State curr:State
+        lift_m2_st ~ $push_back $acc $curr
+    return_st st_empty $empty_list
+    foldl ~ $fold_fn $st_empty $ms
+
+fn map_l_st State f:<State,?> list:List
+    map ms $f $list
+    sequence_l_st ~ $ms
 
 fn all Bool pred:<Bool,?> list:List
     fn fold_fn Option acc:Bool curr:?

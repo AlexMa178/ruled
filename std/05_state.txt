@@ -47,6 +47,14 @@ fn bind_st State f:<State,?> m:State
     map_st mapped $f $m
     join_st ~ $mapped
 
+fn lift_m2_st State f:<?,?,?> m1:State m2:State
+    fn bind_fn_1 State x1:?
+        fn bind_fn_2 State x2:?
+            f r $x1 $x2
+            return_st ~ $r
+        bind_st ~ $bind_fn_2 $m2
+    bind_st ~ $bind_fn_1 $m1
+
 fn then_st State m:State k:State
     const always_k $k
     bind_st ~ $always_k $m

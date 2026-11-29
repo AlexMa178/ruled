@@ -1,4 +1,4 @@
 scope test
-    dec! x $5
-    id ~ $unit
-    break
+    sub! res $40 $39
+    show_nat res_str $res
+    println ~ $res_str

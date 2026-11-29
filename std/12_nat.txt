@@ -39,21 +39,6 @@ fn dec! Nat n:Nat
     concat new_bits $all_true $end
     %nat_bits ~ $new_bits
 
---    fn mapping Option bit:Bool
---        mk_some some_true $true
---        if ~ $bit $none $some_true
---    fn end_f List rest:List
---        view? c $rest $?cons
---        unwrap! cons $c
---        set 0_head_cons $cons $.head $false
---        cons_to_list 0_head_list $0_head_cons
---        view tail $cons $.tail
---        is_empty is_singleton $tail
---        if ~ $is_singleton $empty_list $0_head_list
---    nat_bits bits $n
---    map_while_with_end new_bits $mapping $end_f $bits
---    %nat_bits ~ $new_bits
-
 fn dec Option n:Nat
     is_zero n_is_zero $n
     fn on_nonzero Option
@@ -69,35 +54,46 @@ fn iterate ? f:<?,?> x:? n:Nat
     map_or ~ $x $on_prev $maybe_prev_n
 
 fn add Nat a:Nat b:Nat
-    fn mapping_fn MapState st:MapState
-        if carry_fn $st.curr_state $or $and
-        if this_fn $st.curr_state $xnor $xor
-        apply_pair carry $carry_fn $st.curr_elem
-        apply_pair this $this_fn $st.curr_elem
-        MapState ~ curr_state;$carry curr_elem;$this
+    fn mapping_fn State bit_pair:Pair
+        fn st_fn Pair prev_carry:Bool
+            if carry_fn $prev_carry $or $and
+            if this_fn $prev_carry $xnor $xor
+            apply_pair carry $carry_fn $bit_pair
+            apply_pair this $this_fn $bit_pair
+            id zc $prev_carry
+            view za $bit_pair $.fst
+            view zb $bit_pair $.snd
+            %pair ~ $this $carry
+        %state ~ $st_fn
     nat_bits b_bits $a
     nat_bits a_bits $b
     zip_or zipped $a_bits $false $b_bits $false
-    map_with_state res $mapping_fn $false $zipped
+    run_st2 res $map_l_st $mapping_fn $zipped $false
+    view add_bits $res $.fst
+    view add_carry $res $.snd
     apply2b append_1 $push_back $true
-    op1_if added_bits $res.final_state $append_1 $id $res.res_list
-    %nat_bits ~ $added_bits
+    op1_if final_bits $add_carry $append_1 $id $add_bits
+    %nat_bits ~ $final_bits
 
 fn sub Option a:Nat b:Nat
-    fn mapping_fn MapState st:MapState
-        if carry_fn $st.curr_state $unless_only_a $only_b
-        if this_fn $st.curr_state $xnor $xor
-        apply_pair carry $carry_fn $st.curr_elem
-        apply_pair this $this_fn $st.curr_elem
-        MapState ~ curr_state;$carry curr_elem;$this
+    fn mapping_fn State bit_pair:Pair
+        fn st_fn Pair prev_carry:Bool
+            if carry_fn $prev_carry $unless_only_a $only_b
+            if this_fn $prev_carry $xnor $xor
+            apply_pair carry $carry_fn $bit_pair
+            apply_pair this $this_fn $bit_pair
+            %pair ~ $this $carry
+        %state ~ $st_fn
     nat_bits a_bits $a
     nat_bits b_bits $b
     zip_or zipped $a_bits $false $b_bits $false
-    map_with_state res $mapping_fn $false $zipped
-    trimr added_bits $not $res.res_list
-    %nat_bits res_n $added_bits
+    run_st2 res $map_l_st $mapping_fn $zipped $false
+    view sub_bits $res $.fst
+    view sub_carry $res $.snd
+    trimr final_bits $not $sub_bits
+    %nat_bits res_n $final_bits
     mk_some some_res_n $res_n
-    if ~ $res.final_state $none $some_res_n
+    if ~ $sub_carry $none $some_res_n
 
 fn sub! Nat a:Nat b:Nat
     sub maybe_diff $a $b
