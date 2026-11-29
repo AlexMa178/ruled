@@ -1,26 +1,24 @@
 data Option
-    %some ?
-    %none
+    %Some ?
+    %None
 
-fn mk_some Option v:?
-    %some ~ $v
-%none none
+None none
 
 fn is_some Bool o:Option
     const always_true $true
     just just_false $false
-    % ~ $o some;$always_true none;$just_false
+    % ~ $o Some;$always_true None;$just_false
 fn is_none Bool o:Option
     chain2_1 ~ $o $is_some $not
 
 fn map_opt Option f:<?,?> o:Option
     just just_none $none
-    compose2_1 f_some $f $mk_some
-    % ~ $o some;$f_some none;$just_none
+    compose2_1 f_some $f $Some
+    % ~ $o Some;$f_some None;$just_none
 
 fn unwrap_or ? when_none:? o:Option
     just just_when_none $when_none
-    % ~ $o some;$id none;$just_when_none
+    % ~ $o Some;$id None;$just_when_none
 
 fn map_or ? when_none:? f:<?,?> o:Option
     map_opt mapped $f $o

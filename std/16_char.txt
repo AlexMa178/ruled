@@ -1,13 +1,13 @@
 data Char
-    %char #
+    %Char #
 
 scope .code
     fn code_mut Mut c:Char
-        % code $c char;$id
+        % code $c Char;$id
         fn set_code Char new_code:#
-            %char ~ $new_code
-        %mut ~ $code $set_code
-    %lens ~ $code_mut
+            Char ~ $new_code
+        Mut ~ $code $set_code
+    Lens ~ $code_mut
 
 fn char_to_nat Nat c:Char
     view code $c $.code
@@ -15,7 +15,7 @@ fn char_to_nat Nat c:Char
 
 fn nat_to_char Char n:Nat
     nat_to_byte code $n
-    %char ~ $code
+    Char ~ $code
 
 fn put Unit c:Char
     view code $c $.code
@@ -25,7 +25,7 @@ fn put Unit c:Char
 fn read List
     fn read_char List
         < code
-        %char char $code
+        Char char $code
         byte_to_nat code_n $code
         is_zero is_null $code_n
         just when_null $empty_list
@@ -36,79 +36,79 @@ fn read List
     ^
     read_char ~
 
-%char '- #00100000
-%char '| #00001010
+Char '- #00100000
+Char '| #00001010
 
-%char 'comm #00101100
-%char 'excl #00100001
-%char 'plus #00101011
-%char 'dash #00101101
-%char 'colo #00111010
+Char 'comm #00101100
+Char 'excl #00100001
+Char 'plus #00101011
+Char 'dash #00101101
+Char 'colo #00111010
 
-%char '0 #00110000
-%char '1 #00110001
-%char '2 #00110010
-%char '3 #00110011
-%char '4 #00110100
-%char '5 #00110101
-%char '6 #00110110
-%char '7 #00110111
-%char '8 #00111000
-%char '9 #00111001
+Char '0 #00110000
+Char '1 #00110001
+Char '2 #00110010
+Char '3 #00110011
+Char '4 #00110100
+Char '5 #00110101
+Char '6 #00110110
+Char '7 #00110111
+Char '8 #00111000
+Char '9 #00111001
 
-%char 'A #01000001
-%char 'B #01000010
-%char 'C #01000011
-%char 'D #01000100
-%char 'E #01000101
-%char 'F #01000110
-%char 'G #01000111
-%char 'H #01001000
-%char 'I #01001001
-%char 'J #01001010
-%char 'K #01001011
-%char 'L #01001100
-%char 'M #01001101
-%char 'N #01001110
-%char 'O #01001111
-%char 'P #01010000
-%char 'Q #01010001
-%char 'R #01010010
-%char 'S #01010011
-%char 'T #01010100
-%char 'U #01010101
-%char 'V #01010110
-%char 'W #01010111
-%char 'X #01011000
-%char 'Y #01011001
-%char 'Z #01011010
+Char 'A #01000001
+Char 'B #01000010
+Char 'C #01000011
+Char 'D #01000100
+Char 'E #01000101
+Char 'F #01000110
+Char 'G #01000111
+Char 'H #01001000
+Char 'I #01001001
+Char 'J #01001010
+Char 'K #01001011
+Char 'L #01001100
+Char 'M #01001101
+Char 'N #01001110
+Char 'O #01001111
+Char 'P #01010000
+Char 'Q #01010001
+Char 'R #01010010
+Char 'S #01010011
+Char 'T #01010100
+Char 'U #01010101
+Char 'V #01010110
+Char 'W #01010111
+Char 'X #01011000
+Char 'Y #01011001
+Char 'Z #01011010
 
-%char 'a #01100001
-%char 'b #01100010
-%char 'c #01100011
-%char 'd #01100100
-%char 'e #01100101
-%char 'f #01100110
-%char 'g #01100111
-%char 'h #01101000
-%char 'i #01101001
-%char 'j #01101010
-%char 'k #01101011
-%char 'l #01101100
-%char 'm #01101101
-%char 'n #01101110
-%char 'o #01101111
-%char 'p #01110000
-%char 'q #01110001
-%char 'r #01110010
-%char 's #01110011
-%char 't #01110100
-%char 'u #01110101
-%char 'v #01110110
-%char 'w #01110111
-%char 'x #01111000
-%char 'y #01111001
-%char 'z #01111010
+Char 'a #01100001
+Char 'b #01100010
+Char 'c #01100011
+Char 'd #01100100
+Char 'e #01100101
+Char 'f #01100110
+Char 'g #01100111
+Char 'h #01101000
+Char 'i #01101001
+Char 'j #01101010
+Char 'k #01101011
+Char 'l #01101100
+Char 'm #01101101
+Char 'n #01101110
+Char 'o #01101111
+Char 'p #01110000
+Char 'q #01110001
+Char 'r #01110010
+Char 's #01110011
+Char 't #01110100
+Char 'u #01110101
+Char 'v #01110110
+Char 'w #01110111
+Char 'x #01111000
+Char 'y #01111001
+Char 'z #01111010
 
 fn is_lower Bool c:Char
     char_to_nat n $c
@@ -132,7 +132,7 @@ fn to_upper Char c:Char
         char_to_nat n $c
         nat_bits bits $n
         set_ind! new_bits $bits $5 $false
-        %nat_bits new_n $new_bits
+        NatBits new_n $new_bits
         nat_to_char ~ $new_n
     just if_not_in $c
     lazy_if ~ $in_bounds $if_in $if_not_in
@@ -143,7 +143,7 @@ fn to_lower Char c:Char
         char_to_nat n $c
         nat_bits bits $n
         set_ind! new_bits $bits $5 $true
-        %nat_bits new_n $new_bits
+        NatBits new_n $new_bits
         nat_to_char ~ $new_n
     just if_not_in $c
     lazy_if ~ $in_bounds $if_in $if_not_in

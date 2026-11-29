@@ -1,34 +1,29 @@
 data Int
-    %pos Nat
-    %zer
-    %neg Nat
+    %Pos Nat
+    %Zer
+    %Neg Nat
 
-%neg -1 $0
-%zer 00
-%pos +1 $0
-
-fn mk_pos Int pos_n:Nat
-    %pos ~ $pos_n
-fn mk_neg Int neg_n:Nat
-    %neg ~ $neg_n
+Neg -1 $0
+Zer 00
+Pos +1 $0
 
 fn neg Int i:Int
     just just_00 $00
-    % ~ $i pos;$mk_neg zer;$just_00 neg;$mk_pos
+    % ~ $i Pos;$Neg Zer;$just_00 Neg;$Pos
 
 fn nat_to_int Int n:Nat
     dec maybe_prev $n
-    map_or ~ $00 $mk_pos $maybe_prev
+    map_or ~ $00 $Pos $maybe_prev
 
 fn abs Nat i:Int
-    const always_0 $0
-    % ~ $i pos;$inc zer;$always_0 neg;$inc
+    just just_00 $00
+    % ~ $i Pos;$inc Zer;$just_00 Neg;$inc
 
 fn cmp_zero Ord i:Int
     const always_gt $gt
     just just_eq $eq
     const always_lt $lt
-    % ~ $i pos;$always_gt zer;$just_eq neg;$always_lt
+    % ~ $i Pos;$always_gt Zer;$just_eq Neg;$always_lt
 
 fn signum Int i:Int
     cmp_zero sign $i
@@ -60,18 +55,18 @@ fn ge_int Bool a:Int b:Int
     chain2_2 ~ $a $b $cmp_int $is_ge
 
 fn incs Int i:Int
-    apply3ab as_non_pos $map_or $00 $mk_neg
+    apply3ab as_non_pos $map_or $00 $Neg
     compose2_1 when_neg $dec $as_non_pos
-    compose2_1 when_pos $inc $mk_pos
-    const when_zer $+1
-    % ~ $i pos;$when_pos zer;$when_zer neg;$when_neg
+    compose2_1 when_pos $inc $Pos
+    just when_zer $+1
+    % ~ $i Pos;$when_pos Zer;$when_zer Neg;$when_neg
 
 fn decs Int i:Int
-    apply3ab as_non_neg $map_or $00 $mk_pos
+    apply3ab as_non_neg $map_or $00 $Pos
     compose2_1 when_pos $dec $as_non_neg
-    compose2_1 when_neg $inc $mk_neg
-    const when_zer $-1
-    % ~ $i pos;$when_pos zer;$when_zer neg;$when_neg
+    compose2_1 when_neg $inc $Neg
+    just when_zer $-1
+    % ~ $i Pos;$when_pos Zer;$when_zer Neg;$when_neg
 
 fn adds Int a:Int b:Int
     cmp_zero a_sign $a
@@ -129,34 +124,34 @@ fn max_int Nat a:Int b:Int
     cmp_int ord $a $b
     if_ord ~ $ord $a $a $b
 
-%neg -16 $15
-%neg -15 $14
-%neg -14 $13
-%neg -13 $12
-%neg -12 $11
-%neg -11 $10
-%neg -10 $9
-%neg -9  $8
-%neg -8  $7
-%neg -7  $6
-%neg -6  $5
-%neg -5  $4
-%neg -4  $3
-%neg -3  $2
-%neg -2  $1
+Neg -16 $15
+Neg -15 $14
+Neg -14 $13
+Neg -13 $12
+Neg -12 $11
+Neg -11 $10
+Neg -10 $9
+Neg -9  $8
+Neg -8  $7
+Neg -7  $6
+Neg -6  $5
+Neg -5  $4
+Neg -4  $3
+Neg -3  $2
+Neg -2  $1
 
-%pos +2  $1
-%pos +3  $2
-%pos +4  $3
-%pos +5  $4
-%pos +6  $5
-%pos +7  $6
-%pos +8  $7
-%pos +9  $8
-%pos +10 $9
-%pos +11 $10
-%pos +12 $11
-%pos +13 $12
-%pos +14 $13
-%pos +15 $14
-%pos +16 $15
+Pos +2  $1
+Pos +3  $2
+Pos +4  $3
+Pos +5  $4
+Pos +6  $5
+Pos +7  $6
+Pos +8  $7
+Pos +9  $8
+Pos +10 $9
+Pos +11 $10
+Pos +12 $11
+Pos +13 $12
+Pos +14 $13
+Pos +15 $14
+Pos +16 $15

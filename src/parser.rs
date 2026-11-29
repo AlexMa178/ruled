@@ -3,7 +3,7 @@ use std::io::{ self, Write };
 use std::rc::Rc;
 
 use crate::type_names::{DefinedTypeName, TypeName};
-use crate::types::{ ByteType, DataType, DataValue, FunctionType, FunctionValue, QuestionMarkType, Type, UnionType, UnionValue, Value };
+use crate::types::{ ByteType, DataType, DataValue, FunctionContents, FunctionType, FunctionValue, QuestionMarkType, Type, UnionType, Value };
 use crate::state::State;
 use crate::lexer::{ Token, Tokens, ValueToken };
 
@@ -12,7 +12,6 @@ pub enum Expr {
     UnionDefLine(UnionDefLine),
     MatchUnionLine(MatchUnionLine),
     MatchBitLine(MatchBitLine),
-    VariantLine(VariantLine),
     PutLine(PutLine),
     AskLine(AskLine),
     GetLine(GetLine),
@@ -27,7 +26,6 @@ impl Expr {
         if UnionDefLine   ::matches(tokens.peek()?) { return Ok(Self::UnionDefLine   (UnionDefLine   ::from_tokens(tokens)?)); }
         if MatchUnionLine ::matches(tokens.peek()?) { return Ok(Self::MatchUnionLine (MatchUnionLine ::from_tokens(tokens)?)); }
         if MatchBitLine   ::matches(tokens.peek()?) { return Ok(Self::MatchBitLine   (MatchBitLine   ::from_tokens(tokens)?)); }
-        if VariantLine    ::matches(tokens.peek()?) { return Ok(Self::VariantLine    (VariantLine    ::from_tokens(tokens)?)); }
         if PutLine        ::matches(tokens.peek()?) { return Ok(Self::PutLine        (PutLine        ::from_tokens(tokens)?)); }
         if AskLine        ::matches(tokens.peek()?) { return Ok(Self::AskLine        (AskLine        ::from_tokens(tokens)?)); }
         if GetLine        ::matches(tokens.peek()?) { return Ok(Self::GetLine        (GetLine        ::from_tokens(tokens)?)); }
@@ -42,7 +40,6 @@ impl Expr {
             Self::UnionDefLine   (e) => e.run(state),
             Self::MatchUnionLine (e) => e.run(state),
             Self::MatchBitLine   (e) => e.run(state),
-            Self::VariantLine    (e) => e.run(state),
             Self::PutLine        (e) => e.run(state),
             Self::AskLine        (e) => e.run(state),
             Self::GetLine        (e) => e.run(state),
@@ -84,11 +81,25 @@ impl UnionDefLine {
     }
 
     fn run(&self, state: &mut State) -> Result<(), String> {
-        let u = UnionType::new(
+        let u = Rc::new(UnionType::new(
             &self.name,
             self.variants.iter().map(|(n, ts)| (n.as_str(), ts.as_slice())).collect::<Box<[_]>>().as_ref(),
             state.scope().borrow()
-        )?;
+        )?);
+        for variant in &u.variants {
+            state.scope().borrow_mut().add_var(
+                &variant.name,
+                DataValue::F(Rc::new(FunctionValue {
+                    name: variant.name.clone(),
+                    contents: FunctionContents::Constructor { u_type: u.clone(), u_variant: variant.clone() },
+                    containing_scope: state.scope().clone(),
+                    f_type: FunctionType {
+                        ret_type: Box::new(DataType::U(u.clone())),
+                        arg_types: variant.field_types.clone(),
+                    },
+                })),
+            )?;
+        }
         state.scope().borrow_mut().add_union_type(u)
     }
 
@@ -121,7 +132,7 @@ impl MatchUnionLine {
             let param = state.scope().borrow().value_string(param_str)?.assume_function()?;
             let arg_types = &param.f_type.arg_types;
             let field_types = variant.field_types;
-            if arg_types.len() != field_types.len() { return Err(format!("mismatched argument count for matching \"{variant_str}\"")); }
+            if arg_types.len() != field_types.len() { return Err(format!("mismatched argument count for matching \"{variant_str}\": expected {}, found {}", field_types.len(), arg_types.len())); }
             if arg_types.iter().zip(&field_types).any(|(a, f)| !a.accepts(f.clone())) { return Err(format!("mismatched argument count for matching \"{variant_str}\"")); }
             if !fn_res_type.get_or_insert(param.f_type.ret_type.clone()).either_accepts((*param.f_type.ret_type).clone()) { return Err(format!("\"{param_str:?}\" has wrong type in union match")); }
             let previous = cases.insert(variant_index, param);
@@ -165,40 +176,6 @@ impl MatchBitLine {
         state.set_ret(res);
         state.move_ret(&self.ret_name, res_type)?;
         Ok(())
-    }
-
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct VariantLine {
-    variant_name: String, ret_name: String, values: Vec<ValueToken>
-}
-impl VariantLine {
-
-    fn matches(next_token: Token) -> bool {
-        matches!(next_token, Token::VariantName(_))
-    }
-
-    fn from_tokens(tokens: &mut Tokens) -> Result<Self, String> {
-        let variant_name = tokens.next_variant_name()?;
-        let ret_name = tokens.next_word()?;
-        let values = tokens.until_end_of_line()?.all_as(Tokens::next_value)?;
-        Ok(Self { variant_name, ret_name, values })
-    }
-
-    fn run(&self, state: &mut State) -> Result<(), String> {
-        let u_type = state.scope().borrow().get_union_from_variant(&self.variant_name)?;
-        let (variant_index, variant) = u_type.variant(&self.variant_name)?;
-        let values = self.values.iter().map(|v| state.scope().borrow().value_string(v)).collect::<Result<Vec<_>, String>>()?;
-        if variant.field_types.len() != values.len() { return Err(format!("wrong number of values for %\"{}\", expected {} found {}", variant.name, variant.field_types.len(), values.len())); }
-        for (i, (f, val)) in variant.field_types.iter().zip(&values).enumerate() {
-            if !f.either_accepts(val.get_type()) {
-                return Err(format!("in constructing variant \"{}\": field {i} expects \"{}\", found \"{val:?}\"", self.variant_name, f.debug_type_name()));
-            }
-        }
-        let u_val = UnionValue { variant_index, values, u_type: u_type.clone() };
-        state.set_ret(DataValue::U(u_val));
-        state.move_ret(&self.ret_name, &DataType::U(u_type))
     }
 
 }
@@ -309,7 +286,15 @@ impl FnBlock {
         let arg_names = args.iter().map(|(n, _)| (*n).to_owned()).collect();
         let arg_types = args.into_iter().map(|(_, t)| t).collect();
         let f_type = FunctionType { ret_type: Box::new(ret_type), arg_types };
-        let f_val = FunctionValue { name: self.fn_name.clone(), exprs: self.exprs.clone(), param_names: arg_names, containing_scope: state.scope().clone(), f_type: f_type.clone() };
+        let f_val = FunctionValue {
+            name: self.fn_name.clone(),
+            contents: FunctionContents::Body {
+                exprs: self.exprs.clone(),
+                param_names: arg_names
+            },
+            containing_scope: state.scope().clone(),
+            f_type: f_type.clone(),
+        };
         state.set_ret(DataValue::F(Rc::new(f_val)));
         state.move_ret(&self.fn_name, &DataType::F(f_type))
     }
@@ -344,7 +329,12 @@ impl ScopeBlock {
 
     fn run(&self, state: &mut State) -> Result<(), String> {
         let f_type = FunctionType { ret_type: Box::new(DataType::Q(QuestionMarkType)), arg_types: Vec::new() };
-        let f_val = FunctionValue { name: "*".to_owned(), exprs: self.exprs.clone(), param_names: Vec::new(), containing_scope: state.scope().clone(), f_type: f_type.clone() };
+        let f_val = FunctionValue {
+            name: "*".to_owned(),
+            contents: FunctionContents::Body { exprs: self.exprs.clone(), param_names: Vec::new() },
+            containing_scope: state.scope().clone(),
+            f_type: f_type.clone()
+        };
         let f_rc = Rc::new(f_val);
         f_rc.run(&[], state)?;
         state.move_ret(&self.ret_name, &f_type.ret_type)

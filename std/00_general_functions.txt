@@ -1,6 +1,6 @@
 fn id ? ~:?
     data Id
-        %id
+        %Id
 
 fn keep2a ? a:? b:?
     id ~ $a

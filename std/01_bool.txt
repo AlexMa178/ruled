@@ -1,17 +1,17 @@
 data Unit
-    %unit
-%unit unit
+    %Unit
+Unit unit
 
 data Bool
-    %false
-    %true
-%false false
-%true true
+    %False
+    %True
+False false
+True true
 
 fn if ? cond:Bool if_true:? if_false:?
     just just_if_true $if_true
     just just_if_false $if_false
-    % ~ $cond true;$just_if_true false;$just_if_false
+    % ~ $cond True;$just_if_true False;$just_if_false
 fn lazy_if ? cond:Bool if_true:<?> if_false:<?>
     if f $cond $if_true $if_false
     f ~

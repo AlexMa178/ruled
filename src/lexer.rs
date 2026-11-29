@@ -31,7 +31,11 @@ impl Tokens {
 
     pub fn next_word(&mut self) -> Result<String, String> {
         let next = self.next()?;
-        match next { Token::Word(s) => Ok(s), _ => Err(format!("expected word, found \"{next:?}\"")) }
+        match next {
+            Token::Word(s) => Ok(s),
+            Token::DefinedTypeName(d) => Ok(d.string()),
+            _ => Err(format!("expected word, found \"{next:?}\"")),
+        }
     }
 
     pub fn next_variant_name(&mut self) -> Result<String, String> {

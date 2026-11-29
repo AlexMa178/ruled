@@ -1,10 +1,10 @@
 data Nat
-    %nat_bits List
+    %NatBits List
 
-%nat_bits 0 $empty_list
+NatBits 0 $empty_list
 
 fn nat_bits List n:Nat
-    % ~ $n nat_bits;$id
+    % ~ $n NatBits;$id
 
 fn is_zero Bool n:Nat
     nat_bits bits $n
@@ -22,7 +22,7 @@ fn inc Nat n:Nat
     map_or end_cons $ending_1 $not_head $maybe_rest_cons
     cons_to_list end $end_cons
     concat new_bits $all_false $end
-    %nat_bits ~ $new_bits
+    NatBits ~ $new_bits
 
 fn dec! Nat n:Nat
     nat_bits bits $n
@@ -37,13 +37,13 @@ fn dec! Nat n:Nat
     is_empty is_singleton $tail
     if end $is_singleton $empty_list $0_head_list
     concat new_bits $all_true $end
-    %nat_bits ~ $new_bits
+    NatBits ~ $new_bits
 
 fn dec Option n:Nat
     is_zero n_is_zero $n
     fn on_nonzero Option
         dec! dec_n $n
-        mk_some ~ $dec_n
+        Some ~ $dec_n
     just on_zero $none
     lazy_if ~ $n_is_zero $on_zero $on_nonzero
 
@@ -63,8 +63,8 @@ fn add Nat a:Nat b:Nat
             id zc $prev_carry
             view za $bit_pair $.fst
             view zb $bit_pair $.snd
-            %pair ~ $this $carry
-        %state ~ $st_fn
+            Pair ~ $this $carry
+        State ~ $st_fn
     nat_bits b_bits $a
     nat_bits a_bits $b
     zip_or zipped $a_bits $false $b_bits $false
@@ -73,7 +73,7 @@ fn add Nat a:Nat b:Nat
     view add_carry $res $.snd
     apply2b append_1 $push_back $true
     op1_if final_bits $add_carry $append_1 $id $add_bits
-    %nat_bits ~ $final_bits
+    NatBits ~ $final_bits
 
 fn sub Option a:Nat b:Nat
     fn mapping_fn State bit_pair:Pair
@@ -82,8 +82,8 @@ fn sub Option a:Nat b:Nat
             if this_fn $prev_carry $xnor $xor
             apply_pair carry $carry_fn $bit_pair
             apply_pair this $this_fn $bit_pair
-            %pair ~ $this $carry
-        %state ~ $st_fn
+            Pair ~ $this $carry
+        State ~ $st_fn
     nat_bits a_bits $a
     nat_bits b_bits $b
     zip_or zipped $a_bits $false $b_bits $false
@@ -91,8 +91,8 @@ fn sub Option a:Nat b:Nat
     view sub_bits $res $.fst
     view sub_carry $res $.snd
     trimr final_bits $not $sub_bits
-    %nat_bits res_n $final_bits
-    mk_some some_res_n $res_n
+    NatBits res_n $final_bits
+    Some some_res_n $res_n
     if ~ $sub_carry $none $some_res_n
 
 fn sub! Nat a:Nat b:Nat
@@ -105,7 +105,7 @@ fn mul Nat a:Nat b:Nat
 
 fn div_mod! Pair a:Nat b:Nat
     sub res $a $b
-    %pair base_case $0 $a
+    Pair base_case $0 $a
     fn on_some Pair new_a:Nat
         div_mod! further $new_a $b
         over ~ $further $.fst $inc
@@ -113,7 +113,7 @@ fn div_mod! Pair a:Nat b:Nat
 
 fn div_mod Option a:Nat b:Nat
     delay2 delayed $div_mod! $a $b
-    compose2_0 some_delayed $delayed $mk_some
+    compose2_0 some_delayed $delayed $Some
     just just_none $none
     is_zero b_is_zero $b
     lazy_if ~ $b_is_zero $just_none $some_delayed

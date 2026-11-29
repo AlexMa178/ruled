@@ -21,9 +21,9 @@ impl Scope {
         Self { union_types: HashMap::new(), vars: HashMap::new(), containing_fn }
     }
 
-    pub fn add_union_type(&mut self, u: UnionType) -> Result<(), String> {
+    pub fn add_union_type(&mut self, u: Rc<UnionType>) -> Result<(), String> {
         let name = &u.type_name();
-        let previous = self.union_types.insert(name.clone(), Rc::new(u));
+        let previous = self.union_types.insert(name.clone(), u);
         if previous.is_some() { return Err(format!("union \"{}\" already exists", name.string())); }
         Ok(())
     }
@@ -48,10 +48,6 @@ impl Scope {
 
     pub fn get_union_type_from_name(&self, name: &DefinedTypeName) -> Result<Rc<UnionType>, String> {
         self.apply_deep(|scope| scope.union_types.get(name).cloned()).ok_or(format!("could not find union type \"{}\"", name.string()))
-    }
-
-    pub fn get_union_from_variant(&self, variant_name: &str) -> Result<Rc<UnionType>, String> {
-        self.apply_deep(|scope| scope.union_types.values().find(|u| u.variant(variant_name).is_ok()).cloned()).ok_or(format!("could not find any union with variant \"{variant_name}\""))
     }
 
     pub fn value_string(&self, value_token: &ValueToken) -> Result<DataValue, String> {

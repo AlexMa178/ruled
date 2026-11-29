@@ -1,16 +1,16 @@
 data Ord
-    %gt
-    %eq
-    %lt
-%gt gt
-%eq eq
-%lt lt
+    %GT
+    %EQ
+    %LT
+GT gt
+EQ eq
+LT lt
 
 fn if_ord ? ord:Ord if_gt:? if_eq:? if_lt:?
     just just_if_gt $if_gt
     just just_if_eq $if_eq
     just just_if_lt $if_lt
-    % ~ $ord gt;$just_if_gt eq;$just_if_eq lt;$just_if_lt
+    % ~ $ord GT;$just_if_gt EQ;$just_if_eq LT;$just_if_lt
 fn lazy_if_ord ? ord:Ord if_gt:<?> if_eq:<?> if_lt:<?>
     if_ord f $ord $if_gt $if_eq $if_lt
     f ~

@@ -22,7 +22,7 @@ fn get Option list:List i:Nat
         view tail $cons $.tail
         dec maybe_prev $i
         apply2a continue $get $tail
-        mk_some some_head $head
+        Some some_head $head
         map_or ~ $some_head $continue $maybe_prev
     view? maybe_cons $list $?cons
     bind_opt ~ $when_non_empty $maybe_cons
@@ -45,7 +45,7 @@ fn set_ind Option list:List i:Nat new_val:?
             set_ind maybe_continued $tail $prev $new_val
             apply2b add_val $push_front $head
             map_opt ~ $add_val $maybe_continued
-        mk_some some_if_zero $if_zero
+        Some some_if_zero $if_zero
         map_or ~ $some_if_zero $if_non_zero $maybe_prev
     view? maybe_cons $list $?cons
     bind_opt ~ $when_non_empty $maybe_cons

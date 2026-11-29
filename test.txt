@@ -1,6 +1,3 @@
 scope test
-    div_mod! res $16 $5
-    view quot $res $.fst
-    view rem  $res $.snd
-    println_show ~ $quot $show_nat
-    println_show ~ $rem  $show_nat
+    adds res $+5 $-3
+    println_show ~ $res $show_int

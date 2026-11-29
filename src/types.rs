@@ -101,6 +101,7 @@ impl Debug for DataValue {
 
 #[derive(Clone, PartialEq, Eq)]
 pub struct UnionVariant {
+    pub index: usize,
     pub name: String,
     pub field_types: Vec<DataType>,
 }
@@ -115,7 +116,8 @@ impl UnionType {
     pub fn new(name: &DefinedTypeName, variants: &[(&str, &[TypeName])], scope: impl Deref<Target = Scope>) -> Result<Self, String> {
         Ok(Self {
             name: name.clone(),
-            variants: variants.iter().map(|&(name, type_names)| Ok(UnionVariant {
+            variants: variants.iter().enumerate().map(|(i, &(name, type_names))| Ok(UnionVariant {
+                index: i,
                 name: name.to_owned(),
                 field_types: type_names.iter().map(|type_name| type_name.resolve(&scope)).collect::<Result<Vec<_>, String>>()?,
             })).collect::<Result<Vec<_>, String>>()?,
@@ -136,7 +138,7 @@ impl UnionType {
     }
 
     pub fn debug_type_details(&self) -> String {
-        format!("{}{{{}}}", self.name.string(), self.variants.iter().map(|UnionVariant { name: v_n, field_types: v_ts }| format!("{v_n}:{}", v_ts.iter().map(|v_t| v_t.debug_type_name()).collect::<Vec<_>>().join(","))).collect::<Vec<_>>().join("|"))
+        format!("{}{{{}}}", self.name.string(), self.variants.iter().map(|UnionVariant { name: v_n, field_types: v_ts, .. }| format!("{v_n}:{}", v_ts.iter().map(|v_t| v_t.debug_type_name()).collect::<Vec<_>>().join(","))).collect::<Vec<_>>().join("|"))
     }
 
 }
@@ -186,10 +188,21 @@ impl Type for FunctionType {
 }
 
 #[derive(Clone, PartialEq, Eq)]
+pub enum FunctionContents {
+    Body {
+        exprs: Vec<Expr>,
+        param_names: Vec<String>,
+    },
+    Constructor {
+        u_type: Rc<UnionType>,
+        u_variant: UnionVariant,
+    },
+}
+
+#[derive(Clone, PartialEq, Eq)]
 pub struct FunctionValue {
     pub name: String,
-    pub exprs: Vec<Expr>,
-    pub param_names: Vec<String>,
+    pub contents: FunctionContents,
     pub containing_scope: Rc<RefCell<Scope>>,
     pub f_type: FunctionType,
 }
@@ -198,14 +211,21 @@ impl FunctionValue {
     pub fn run(self: &Rc<Self>, arg_vals: &[DataValue], state: &mut State) -> Result<(), String> {
         state.push_scope(Some(self.clone()));
         writeln!(state.trace_file(), "{}", self.name).expect("failed to write to trace");
-        if self.param_names.len() != arg_vals.len() { return Err(format!("function has {} parameter(s) {:?}, but {} argument(s) were supplied", self.param_names.len(), self.param_names, arg_vals.len())); }
-        for ((param_name, arg_val), expected_arg_type) in self.param_names.iter().zip(arg_vals).zip(self.f_type.arg_types.clone()) {
-            if !expected_arg_type.either_accepts(arg_val.get_type()) { return Err(format!("the argument for parameter \"{param_name}\" has the wrong type in \"{:?}\": neither \"{}\" nor \"{}\" accepts the other", self, expected_arg_type.debug_type_name(), arg_val.get_type().debug_type_name())); }
-            state.set_ret(arg_val.clone());
-            state.move_ret(param_name, &self.f_type.ret_type)?;
+        if self.f_type.arg_types.len() != arg_vals.len() { return Err(format!("function has {} parameter(s), but {} argument(s) were supplied", self.f_type.arg_types.len(), arg_vals.len())); }
+        for (i, (arg_val, expected_arg_type)) in arg_vals.iter().zip(self.f_type.arg_types.clone()).enumerate() {
+            if !expected_arg_type.either_accepts(arg_val.get_type()) { return Err(format!("the argument for parameter {i} has the wrong type in \"{:?}\": neither \"{}\" nor \"{}\" accepts the other", self, expected_arg_type.debug_type_name(), arg_val.get_type().debug_type_name())); }
         }
-        for expr in &self.exprs {
-            expr.run(state)?;
+        match &self.contents {
+            FunctionContents::Body { exprs, param_names } => {
+                for (arg_val, param_name) in arg_vals.iter().zip(param_names) {
+                    state.set_ret(arg_val.clone());
+                    state.move_ret(param_name, &self.f_type.ret_type)?;
+                }
+                for expr in exprs { expr.run(state)?; }
+            }
+            FunctionContents::Constructor { u_type, u_variant } => {
+                state.set_ret(DataValue::U(UnionValue { variant_index: u_variant.index, values: arg_vals.to_owned(), u_type: u_type.clone() }));
+            },
         }
         state.pop_scope();
         Ok(())
@@ -220,7 +240,7 @@ impl Value for FunctionValue {
 }
 impl Debug for FunctionValue {
     fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
-        write!(f, "F{{{}}}({})::{}", self.name, self.param_names.join(","), self.f_type.debug_type_name())
+        write!(f, "F{{{}}}::{}", self.name, self.f_type.debug_type_name())
     }
 }
 

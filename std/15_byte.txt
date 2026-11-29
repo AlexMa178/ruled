@@ -9,7 +9,7 @@ fn byte_to_nat Nat b:#
     7# bit7 $b $true $false
     list_8 bits $bit0 $bit1 $bit2 $bit3 $bit4 $bit5 $bit6 $bit7
     trimr trim_bits $not $bits
-    %nat_bits ~ $trim_bits
+    NatBits ~ $trim_bits
 
 fn nat_to_byte # n:Nat
     nat_bits bits $n

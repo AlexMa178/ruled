@@ -1,26 +1,23 @@
 data Pair
-    %pair ? ?
-
-fn mk_pair Pair fst:? snd:?
-    %pair ~ $fst $snd
+    %Pair ? ?
 
 scope .fst
     fn fst_mut Mut p:Pair
-        % fst $p pair;$keep2a
-        % snd $p pair;$keep2b
+        % fst $p Pair;$keep2a
+        % snd $p Pair;$keep2b
         fn set_fst Pair new_fst:?
-            %pair ~ $new_fst $snd
-        %mut ~ $fst $set_fst
-    %lens ~ $fst_mut
+            Pair ~ $new_fst $snd
+        Mut ~ $fst $set_fst
+    Lens ~ $fst_mut
 
 scope .snd
     fn snd_mut Mut p:Pair
-        % fst $p pair;$keep2a
-        % snd $p pair;$keep2b
+        % fst $p Pair;$keep2a
+        % snd $p Pair;$keep2b
         fn set_snd Pair new_snd:?
-            %pair ~ $fst $new_snd
-        %mut ~ $snd $set_snd
-    %lens ~ $snd_mut
+            Pair ~ $fst $new_snd
+        Mut ~ $snd $set_snd
+    Lens ~ $snd_mut
 
 fn apply_pair ? f:<?,?,?> p:Pair
     view a $p $.fst

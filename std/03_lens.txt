@@ -1,12 +1,12 @@
 -- Store comonad
 data Mut
-    %mut ? <?,?>
+    %Mut ? <?,?>
 
 fn view_mut ? m:Mut
-    % ~ $m mut;$keep2a
+    % ~ $m Mut;$keep2a
 
 fn set_mut ? m:Mut new_val:?
-    % f $m mut;$keep2b
+    % f $m Mut;$keep2b
     f ~ $new_val
 
 fn over_mut ? m:Mut f:<?,?>
@@ -15,24 +15,24 @@ fn over_mut ? m:Mut f:<?,?>
     set_mut ~ $m $new_val
 
 fn whole_mut Mut val:?
-    %mut ~ $val $id
+    Mut ~ $val $id
 
 fn extract_mut ? m:Mut
     view_mut x $m
     set_mut ~ $m $x
 
 fn duplicate_mut Mut m:Mut
-    % set_f $m mut;$keep2b
+    % set_f $m Mut;$keep2b
     view_mut x $m
     fn new_set_f Mut new_x:?
-        %mut ~ $new_x $set_f
-    %mut ~ $x $new_set_f
+        Mut ~ $new_x $set_f
+    Mut ~ $x $new_set_f
 
 data Lens
-    %lens <Mut,?>
+    %Lens <Mut,?>
 
 fn mut_of Mut s:? lens:Lens
-    % lens_f $lens lens;$id
+    % lens_f $lens Lens;$id
     lens_f ~ $s
 
 fn view ? s:? lens:Lens
@@ -54,9 +54,9 @@ fn compose_lens Lens lens1:Lens lens2:Lens
         fn composed_set ? new_val:?
             set n1 $s1 $lens2 $new_val
             set ~ $s0 $lens1 $n1
-        %mut ~ $s2 $composed_set
-    %lens ~ $composed_mut
+        Mut ~ $s2 $composed_set
+    Lens ~ $composed_mut
 
 -- identity lens
 scope .whole
-    %lens ~ $whole_mut
+    Lens ~ $whole_mut
