@@ -3,7 +3,7 @@ use std::io::{ self, Write };
 use std::rc::Rc;
 
 use crate::type_names::{DefinedTypeName, TypeName};
-use crate::types::{ ByteType, DataType, DataValue, DefinedType, FunctionType, FunctionValue, QuestionMarkType, Type, UnionType, UnionValue, Value };
+use crate::types::{ ByteType, DataType, DataValue, FunctionType, FunctionValue, QuestionMarkType, Type, UnionType, UnionValue, Value };
 use crate::state::State;
 use crate::lexer::{ Token, Tokens, ValueToken };
 
@@ -84,8 +84,12 @@ impl UnionDefLine {
     }
 
     fn run(&self, state: &mut State) -> Result<(), String> {
-        UnionType::new(&self.name, self.variants.iter().map(|(n, ts)| (n.as_str(), ts.as_slice())).collect::<Box<[_]>>().as_ref(), state.scope().borrow())?
-            .add_to_scope(state.scope().borrow_mut())
+        let u = UnionType::new(
+            &self.name,
+            self.variants.iter().map(|(n, ts)| (n.as_str(), ts.as_slice())).collect::<Box<[_]>>().as_ref(),
+            state.scope().borrow()
+        )?;
+        state.scope().borrow_mut().add_union_type(u)
     }
 
 }

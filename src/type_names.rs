@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 use std::sync::LazyLock;
 
-use crate::types::{ ByteType, DataType, DefinedType, FunctionType, QuestionMarkType, UnionType };
+use crate::types::{ ByteType, DataType, FunctionType, QuestionMarkType };
 use crate::state::Scope;
 
 #[derive(Clone)]
@@ -125,12 +125,7 @@ impl TypeName {
                     match flat {
                         FlatTypeName::Question => Ok(DataType::Q(QuestionMarkType)),
                         FlatTypeName::Byte => Ok(DataType::B(ByteType)),
-                        FlatTypeName::Defined(name) =>
-                            if let Ok(u) = UnionType::get_from_scope(name, scope) {
-                                Ok(DataType::U(u))
-                            } else {
-                                Err(format!("could not find type \"{}\"", name.string()))
-                            },
+                        FlatTypeName::Defined(name) => scope.get_union_type_from_name(name).map(DataType::U),
                     }
                 },
                 TypeNameTree::Fn(type_name_trees) => {

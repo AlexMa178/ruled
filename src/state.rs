@@ -7,7 +7,7 @@ use std::collections::HashMap;
 
 use crate::lexer::ValueToken;
 use crate::type_names::DefinedTypeName;
-use crate::types::{ DataType, DataValue, DefinedType, FunctionValue, Type, UnionType, Value };
+use crate::types::{ DataType, DataValue, FunctionValue, Type, UnionType, Value };
 
 #[derive(Clone, PartialEq, Eq)]
 pub struct Scope {
