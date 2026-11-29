@@ -1,5 +1,5 @@
 fn id ? ~:?
-    union Id
+    data Id
         %id
 
 fn keep2a ? a:? b:?

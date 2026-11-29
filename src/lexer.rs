@@ -156,7 +156,7 @@ fn determine_indent(line: &str) -> u32 {
 
 fn lex_word(word: &str) -> Result<Token, String> {
     Ok(match word {
-        "union" => Token::Union,
+        "data" => Token::Union,
         "fn" => Token::Fn,
         "scope" => Token::Scope,
         "break" => Token::Break,

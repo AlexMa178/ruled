@@ -1,4 +1,4 @@
-union State
+data State
     %state <Pair,?>
 
 scope get_st

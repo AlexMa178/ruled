@@ -1,4 +1,4 @@
-union Affine
+data Affine
     %affine <Option,?>
 
 fn try_mut_of Option s:? a:Affine

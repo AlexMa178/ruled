@@ -1,4 +1,4 @@
-union Ord
+data Ord
     %gt
     %eq
     %lt

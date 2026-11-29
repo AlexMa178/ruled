@@ -1,4 +1,4 @@
-union Int
+data Int
     %pos Nat
     %zer
     %neg Nat

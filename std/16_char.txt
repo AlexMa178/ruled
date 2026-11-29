@@ -1,4 +1,4 @@
-union Char
+data Char
     %char #
 
 scope .code

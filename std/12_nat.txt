@@ -1,4 +1,4 @@
-union Nat
+data Nat
     %nat_bits List
 
 %nat_bits 0 $empty_list

@@ -1,9 +1,9 @@
-union List
+data List
     %list Option
 
 %list empty_list $none
 
-union Cons
+data Cons
     %cons ? List
 
 fn cons_to_list List cons:Cons

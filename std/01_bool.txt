@@ -1,8 +1,8 @@
-union Unit
+data Unit
     %unit
 %unit unit
 
-union Bool
+data Bool
     %false
     %true
 %false false

@@ -1,4 +1,4 @@
-union Pair
+data Pair
     %pair ? ?
 
 fn mk_pair Pair fst:? snd:?

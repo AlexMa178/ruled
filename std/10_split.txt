@@ -1,4 +1,4 @@
-union Split
+data Split
     %split_one List ? List
     %split_zero List
 

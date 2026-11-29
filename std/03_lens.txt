@@ -1,5 +1,5 @@
 -- Store comonad
-union Mut
+data Mut
     %mut ? <?,?>
 
 fn view_mut ? m:Mut
@@ -28,7 +28,7 @@ fn duplicate_mut Mut m:Mut
         %mut ~ $new_x $set_f
     %mut ~ $x $new_set_f
 
-union Lens
+data Lens
     %lens <Mut,?>
 
 fn mut_of Mut s:? lens:Lens
