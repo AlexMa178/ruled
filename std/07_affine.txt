@@ -1,5 +1,5 @@
 data Affine
-    %Affine <Option,?>
+    Affine <Option,?>
 
 fn try_mut_of Option s:? a:Affine
     % a_f $a Affine;$id

@@ -1,5 +1,5 @@
 data Pair
-    %Pair ? ?
+    Pair ? ?
 
 scope .fst
     fn fst_mut Mut p:Pair

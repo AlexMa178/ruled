@@ -1,7 +1,7 @@
 data Ord
-    %GT
-    %EQ
-    %LT
+    GT
+    EQ
+    LT
 GT gt
 EQ eq
 LT lt

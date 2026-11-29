@@ -54,7 +54,7 @@ impl Expr {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UnionDefLine {
-    name: DefinedTypeName, variants: Vec<(String, Vec<TypeName>)>
+    name: DefinedTypeName, variants: Vec<(DefinedTypeName, Vec<TypeName>)>
 }
 impl UnionDefLine {
 
@@ -68,7 +68,7 @@ impl UnionDefLine {
         tokens.expect_eq(Token::EndOfLine)?;
         let mut variants = Vec::new();
         loop {
-            let v_n = tokens.next_variant_name()?;
+            let v_n = tokens.next_defined_type_name()?;
             let v_ts = tokens.until_end_of_line()?.all_as(Tokens::next_type_name)?;
             variants.push((v_n, v_ts));
             match tokens.peek() {
@@ -83,14 +83,14 @@ impl UnionDefLine {
     fn run(&self, state: &mut State) -> Result<(), String> {
         let u = Rc::new(UnionType::new(
             &self.name,
-            self.variants.iter().map(|(n, ts)| (n.as_str(), ts.as_slice())).collect::<Box<[_]>>().as_ref(),
+            self.variants.iter().map(|(n, ts)| (n.clone(), ts.as_slice())).collect::<Box<[_]>>().as_ref(),
             state.scope().borrow()
         )?);
         for variant in &u.variants {
             state.scope().borrow_mut().add_var(
-                &variant.name,
+                &variant.name.string(),
                 DataValue::F(Rc::new(FunctionValue {
-                    name: variant.name.clone(),
+                    name: variant.name.string(),
                     contents: FunctionContents::Constructor { u_type: u.clone(), u_variant: variant.clone() },
                     containing_scope: state.scope().clone(),
                     f_type: FunctionType {
@@ -107,7 +107,7 @@ impl UnionDefLine {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MatchUnionLine {
-    ret_name: String, val_str: ValueToken, map: Vec<(String, ValueToken)>
+    ret_name: String, val_str: ValueToken, map: Vec<(DefinedTypeName, ValueToken)>
 }
 impl MatchUnionLine {
 
@@ -132,11 +132,11 @@ impl MatchUnionLine {
             let param = state.scope().borrow().value_string(param_str)?.assume_function()?;
             let arg_types = &param.f_type.arg_types;
             let field_types = variant.field_types;
-            if arg_types.len() != field_types.len() { return Err(format!("mismatched argument count for matching \"{variant_str}\": expected {}, found {}", field_types.len(), arg_types.len())); }
-            if arg_types.iter().zip(&field_types).any(|(a, f)| !a.accepts(f.clone())) { return Err(format!("mismatched argument count for matching \"{variant_str}\"")); }
+            if arg_types.len() != field_types.len() { return Err(format!("mismatched argument count for matching \"{}\": expected {}, found {}", variant_str.string(), field_types.len(), arg_types.len())); }
+            if arg_types.iter().zip(&field_types).any(|(a, f)| !a.accepts(f.clone())) { return Err(format!("mismatched argument count for matching \"{}\"", variant_str.string())); }
             if !fn_res_type.get_or_insert(param.f_type.ret_type.clone()).either_accepts((*param.f_type.ret_type).clone()) { return Err(format!("\"{param_str:?}\" has wrong type in union match")); }
             let previous = cases.insert(variant_index, param);
-            if previous.is_some() { return Err(format!("variant \"{variant_str}\" appears more an once in union match")); }
+            if previous.is_some() { return Err(format!("variant \"{}\" appears more an once in union match", variant_str.string())); }
         }
         if !val.u_type.all_indices().iter().all(|v| cases.contains_key(v)) { return Err(format!("non-exhaustive union match")); }
         cases[&val.variant_index].run(val.values.as_slice(), state)?;

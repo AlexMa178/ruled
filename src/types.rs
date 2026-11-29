@@ -102,7 +102,7 @@ impl Debug for DataValue {
 #[derive(Clone, PartialEq, Eq)]
 pub struct UnionVariant {
     pub index: usize,
-    pub name: String,
+    pub name: DefinedTypeName,
     pub field_types: Vec<DataType>,
 }
 
@@ -113,12 +113,12 @@ pub struct UnionType {
 }
 impl UnionType {
 
-    pub fn new(name: &DefinedTypeName, variants: &[(&str, &[TypeName])], scope: impl Deref<Target = Scope>) -> Result<Self, String> {
+    pub fn new(name: &DefinedTypeName, variants: &[(DefinedTypeName, &[TypeName])], scope: impl Deref<Target = Scope>) -> Result<Self, String> {
         Ok(Self {
             name: name.clone(),
-            variants: variants.iter().enumerate().map(|(i, &(name, type_names))| Ok(UnionVariant {
+            variants: variants.iter().enumerate().map(|(i, (name, type_names))| Ok(UnionVariant {
                 index: i,
-                name: name.to_owned(),
+                name: name.clone(),
                 field_types: type_names.iter().map(|type_name| type_name.resolve(&scope)).collect::<Result<Vec<_>, String>>()?,
             })).collect::<Result<Vec<_>, String>>()?,
         })
@@ -128,8 +128,8 @@ impl UnionType {
         (0..self.variants.len()).collect()
     }
 
-    pub fn variant(self: &Rc<Self>, variant_name: &str) -> Result<(usize, UnionVariant), String> {
-        let i = self.variants.iter().position(|UnionVariant { name, .. }| name == variant_name).ok_or(format!("could not find variant %\"{variant_name}\""))?;
+    pub fn variant(self: &Rc<Self>, variant_name: &DefinedTypeName) -> Result<(usize, UnionVariant), String> {
+        let i = self.variants.iter().position(|UnionVariant { name, .. }| name == variant_name).ok_or(format!("could not find variant \"{}\"", variant_name.string()))?;
         Ok((i, self.variants[i].clone()))
     }
 
@@ -138,7 +138,7 @@ impl UnionType {
     }
 
     pub fn debug_type_details(&self) -> String {
-        format!("{}{{{}}}", self.name.string(), self.variants.iter().map(|UnionVariant { name: v_n, field_types: v_ts, .. }| format!("{v_n}:{}", v_ts.iter().map(|v_t| v_t.debug_type_name()).collect::<Vec<_>>().join(","))).collect::<Vec<_>>().join("|"))
+        format!("{}{{{}}}", self.name.string(), self.variants.iter().map(|UnionVariant { name: v_n, field_types: v_ts, .. }| format!("{}:{}", v_n.string(), v_ts.iter().map(|v_t| v_t.debug_type_name()).collect::<Vec<_>>().join(","))).collect::<Vec<_>>().join("|"))
     }
 
 }
@@ -165,7 +165,7 @@ impl Value for UnionValue {
 }
 impl Debug for UnionValue {
     fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
-        write!(f, "U[{}/{}={:?}]::{}", self.variant_index, self.u_type.variants[self.variant_index].name, self.values, self.u_type.type_name().string())
+        write!(f, "U[{}/{}={:?}]::{}", self.variant_index, self.u_type.variants[self.variant_index].name.string(), self.values, self.u_type.type_name().string())
     }
 }
 

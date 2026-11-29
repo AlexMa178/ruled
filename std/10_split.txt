@@ -1,6 +1,6 @@
 data Split
-    %SplitOne List ? List
-    %SplitZero List
+    SplitOne List ? List
+    SplitZero List
 
 SplitZero empty_split $empty_list
 

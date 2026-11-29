@@ -1,5 +1,5 @@
 data Nat
-    %NatBits List
+    NatBits List
 
 NatBits 0 $empty_list
 

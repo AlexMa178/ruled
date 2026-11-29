@@ -38,11 +38,6 @@ impl Tokens {
         }
     }
 
-    pub fn next_variant_name(&mut self) -> Result<String, String> {
-        let next = self.next()?;
-        match next { Token::VariantName(s) => Ok(s), _ => Err(format!("expected variant name, found \"{next:?}\"")) }
-    }
-
     pub fn next_defined_type_name(&mut self) -> Result<DefinedTypeName, String> {
         let next = self.next()?;
         match next { Token::DefinedTypeName(t) => Ok(t), _ => Err(format!("expected defined type name, found \"{next:?}\"")) }
@@ -67,7 +62,7 @@ impl Tokens {
         match next { Token::Colon(a, b) => Ok((a, b)), _ => Err(format!("expected colon, found \"{next:?}\"")) }
     }
 
-    pub fn next_semicolon(&mut self) -> Result<(String, ValueToken), String> {
+    pub fn next_semicolon(&mut self) -> Result<(DefinedTypeName, ValueToken), String> {
         let next = self.next()?;
         match next { Token::Semicolon(a, b) => Ok((a, b)), _ => Err(format!("expected semicolon, found \"{next:?}\"")) }
     }
@@ -107,10 +102,9 @@ pub enum Token {
     Get,
     MatchBit(u8),
     Colon(String, TypeName),
-    Semicolon(String, ValueToken),
+    Semicolon(DefinedTypeName, ValueToken),
     Word(String),
     DefinedTypeName(DefinedTypeName),
-    VariantName(String),
     TypeName(TypeName),
     Value(ValueToken),
     EndFn,
@@ -168,9 +162,8 @@ fn lex_word(word: &str) -> Result<Token, String> {
         ">" => Token::Put,
         "<" => Token::Get,
         "^" => Token::Ask,
-        w if let Some(n) = w.strip_prefix('%') => Token::VariantName(n.to_owned()),
         w if let Some((a, b)) = w.split_once(':') => Token::Colon(a.to_owned(), TypeName::new(b)?),
-        w if let Some((a, b)) = w.split_once(';') => Token::Semicolon(a.to_owned(), lex_value_token(b)?),
+        w if let Some((a, b)) = w.split_once(';') => Token::Semicolon(DefinedTypeName::new(a)?, lex_value_token(b)?),
         w if let Ok(t) = DefinedTypeName::new(w) => Token::DefinedTypeName(t),
         w if let Ok(t) = TypeName::new(w) => Token::TypeName(t),
         w if let Some(i) = w.strip_suffix('#') => Token::MatchBit(i.parse::<u8>().ok().filter(|n| *n < 8).ok_or(format!("invalid bit match \"{i}\""))?),

@@ -1,6 +1,6 @@
 data Option
-    %Some ?
-    %None
+    Some ?
+    None
 
 None none
 

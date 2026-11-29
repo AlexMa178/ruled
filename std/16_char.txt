@@ -1,5 +1,5 @@
 data Char
-    %Char #
+    Char #
 
 scope .code
     fn code_mut Mut c:Char

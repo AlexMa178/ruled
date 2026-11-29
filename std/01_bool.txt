@@ -1,10 +1,10 @@
 data Unit
-    %Unit
+    Unit
 Unit unit
 
 data Bool
-    %False
-    %True
+    False
+    True
 False false
 True true
 

@@ -1,6 +1,6 @@
 -- Store comonad
 data Mut
-    %Mut ? <?,?>
+    Mut ? <?,?>
 
 fn view_mut ? m:Mut
     % ~ $m Mut;$keep2a
@@ -29,7 +29,7 @@ fn duplicate_mut Mut m:Mut
     Mut ~ $x $new_set_f
 
 data Lens
-    %Lens <Mut,?>
+    Lens <Mut,?>
 
 fn mut_of Mut s:? lens:Lens
     % lens_f $lens Lens;$id

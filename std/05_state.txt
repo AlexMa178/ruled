@@ -1,5 +1,5 @@
 data State
-    %State <Pair,?>
+    State <Pair,?>
 
 scope get_st
     fn get_st_fn Pair s:?

@@ -1,10 +1,10 @@
 data List
-    %List Option
+    List Option
 
 List empty_list $none
 
 data Cons
-    %Cons ? List
+    Cons ? List
 
 fn cons_to_list List cons:Cons
     Some some_cons $cons

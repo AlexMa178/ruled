@@ -1,7 +1,7 @@
 data Int
-    %Pos Nat
-    %Zer
-    %Neg Nat
+    Pos Nat
+    Zer
+    Neg Nat
 
 Neg -1 $0
 Zer 00
