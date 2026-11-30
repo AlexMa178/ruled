@@ -1,28 +1,28 @@
-fn foldr ? f:<?,?,?> z:? l:List
-    fn when_non_empty ? cons:Cons
-        view head $cons $.head
-        view tail $cons $.tail
-        foldr res $f $z $tail
-        f ~ $res $head
-    view? maybe_cons $l $?cons
-    map_or ~ $z $when_non_empty $maybe_cons
-
-fn foldl ? f:<?,?,?> z:? l:List
+fn foldl ? f:<?,?,?> z:? list:List
     fn when_non_empty ? cons:Cons
         view head $cons $.head
         view tail $cons $.tail
         f new_z $z $head
         foldl ~ $f $new_z $tail
-    view? maybe_cons $l $?cons
+    view? maybe_cons $list $?cons
     map_or ~ $z $when_non_empty $maybe_cons
 
-fn for_each Unit f:<Unit,?> l:List
+fn foldr ? f:<?,?,?> z:? list:List
+    fn when_non_empty ? cons:Cons
+        view head $cons $.head
+        view tail $cons $.tail
+        foldr res $f $z $tail
+        f ~ $res $head
+    view? maybe_cons $list $?cons
+    map_or ~ $z $when_non_empty $maybe_cons
+
+fn for_each Unit f:<Unit,?> list:List
     fn fold_fn Unit _:Unit x:?
         f ~ $x
-    foldl ~ $fold_fn $unit $l
+    foldl ~ $fold_fn $unit $list
 
-fn rev List l:List
-    foldl ~ $push_front $empty_list $l
+fn rev List list:List
+    foldl ~ $push_front $empty_list $list
 
 fn map List f:<?,?> list:List
     fn fold_fn List xs:List x:?
@@ -54,19 +54,19 @@ fn all Bool pred:<Bool,?> list:List
         and ~ $acc $this
     foldl ~ $fold_fn $true $list
 
-fn any Bool pred:<Bool,?> l:List
+fn any Bool pred:<Bool,?> list:List
     fn fold_fn Option acc:Bool curr:?
         pred this $curr
         or ~ $acc $this
     foldl ~ $fold_fn $false $list
 
-fn contains Bool pred:<Bool,?,?> l:List x:?
+fn contains Bool pred:<Bool,?,?> list:List x:?
     apply2b pred_x $pred $x
-    any ~ $pred_x $l
+    any ~ $pred_x $list
 
-fn rem_dup List pred:<Bool,?,?> l:List
+fn rem_dup List pred:<Bool,?,?> list:List
     fn fold_fn List acc:List x:?
         contains cont $pred $acc $x
         push_back pushed $acc $x
         if ~ $cont $acc $pushed
-    foldl ~ $fold_fn $empty_list $l
+    foldl ~ $fold_fn $empty_list $list
